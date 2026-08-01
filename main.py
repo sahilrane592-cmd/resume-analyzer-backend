@@ -1,4 +1,5 @@
 import io
+from utils.company_recommender import get_companies_for_role
 from typing import List
 
 from fastapi import FastAPI, UploadFile, File
@@ -21,7 +22,8 @@ from utils.report_generator import generate_report_pdf
 class CourseItem(BaseModel):
     skill: str
     course: str
-
+    youtube_link: str
+    coursera_link: str
 
 class ReportRequest(BaseModel):
     score: int
@@ -51,12 +53,6 @@ def health_check():
 
 @app.post("/analyze")
 async def analyze_resume(file: UploadFile = File(...)):
-    """
-    Upload a PDF resume and get back ATS score, predicted role,
-    skills found, missing skills, suggestions, and course recommendations.
-    Mirrors the original app.py flow, minus the Streamlit UI calls.
-    """
-
     reader = PdfReader(file.file)
 
     text = ""
@@ -72,6 +68,7 @@ async def analyze_resume(file: UploadFile = File(...)):
     suggestions = get_resume_suggestions(score, missing_skills)
     courses = recommend_courses(missing_skills)
     stars, strength_label = get_resume_strength(score)
+    recommended_companies = get_companies_for_role(predicted_role)   # <-- NEW
 
     return {
         "score": score,
@@ -80,8 +77,9 @@ async def analyze_resume(file: UploadFile = File(...)):
         "skills": skills,
         "missing_skills": missing_skills,
         "suggestions": suggestions,
-        "courses": [{"skill": s, "course": c} for s, c in courses],
+        "courses": courses,
         "resume_strength": {"stars": stars, "label": strength_label},
+        "recommended_companies": recommended_companies,   # <-- NEW
     }
 
 
